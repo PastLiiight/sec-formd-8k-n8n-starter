@@ -1,6 +1,13 @@
 # SEC EDGAR Form D Startup Funding & 8-K Material Events Starter (CLI + n8n)
 
+[![CI](https://github.com/PastLiiight/sec-formd-8k-n8n-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/PastLiiight/sec-formd-8k-n8n-starter/actions/workflows/ci.yml)
+[![Daily SEC Deal Snapshot](https://github.com/PastLiiight/sec-formd-8k-n8n-starter/actions/workflows/daily-snapshot.yml/badge.svg)](https://github.com/PastLiiight/sec-formd-8k-n8n-starter/actions/workflows/daily-snapshot.yml)
+
 Zero-dependency Python 3 CLI and ready-to-import 5-node n8n workflow template for monitoring newly funded US startups (**SEC Form D / D/A**) and public company material events (**SEC Form 8-K / 8-K/A**) directly from official U.S. SEC EDGAR endpoints.
+
+- **Browse today's live 15-filing SEC Form D & 8-K digest:** [LIVE-SEC-DEALS.md](./LIVE-SEC-DEALS.md) *(auto-refreshed daily via GitHub Actions)*
+- **Run hosted on Apify Store:** [SEC EDGAR Form D & 8-K Deal Feed](https://apify.com/zhengheee/sec-formd-8k-deal-feed)
+- **Need private custom deal-flow briefings ($199/mo)?** [Request a watchlist at pastlight.dev](https://pastlight.dev/)
 
 ## What Is Included
 - **`fetch_sec_deals.py`**: Pure Python 3 standard-library CLI (zero `pip install` needed) querying `efts.sec.gov` and official Form D `primary_doc.xml` archives with SEC Fair Access rate limiting, automatic pooled investment fund filtering, decoded Form 8-K item descriptions, `HIGH`/`MEDIUM`/`LOW` priority scoring, and deterministic `snapshot_sha256` hashes.
