@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile fetch_sec_deals.py
+        run: python -m py_compile fetch_sec_deals.py
+      - name: Check CLI help
+        run: python fetch_sec_deals.py --help
+      - name: Validate n8n workflow JSON
+        run: |
+          python - <<'PY'
+          import json
+          with open("n8n-sec-deal-alert.json", encoding="utf-8") as fh:
+              data = json.load(fh)
+          nodes = data.get("nodes")
+          assert isinstance(nodes, list) and len(nodes) == 5
+          assert isinstance(data.get("connections"), dict)
+          raw = json.dumps(data)
+          assert "zhengheee~sec-formd-8k-deal-feed/run-sync-get-dataset-items" in raw
+          assert "HIGH" in raw
+          PY
+      - name: Verify CLI options and module import
+        run: |
+          python - <<'PY'
+          import importlib
+          import subprocess
+          import sys
+
+          mod = importlib.import_module("fetch_sec_deals")
+          assert callable(getattr(mod, "main", None))
+          proc = subprocess.run([sys.executable, "fetch_sec_deals.py", "--help"], capture_output=True, text=True)
+          assert proc.returncode == 0
+          for flag in ("--days", "--form", "--limit", "--json"):
+              assert flag in proc.stdout
+          PY

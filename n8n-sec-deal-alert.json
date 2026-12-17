@@ -1,0 +1,192 @@
+{
+  "name": "Past Light — SEC EDGAR Form D & 8-K High-Priority Deal Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "pl-sec-schedule",
+      "name": "Daily SEC Deal Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/zhengheee~sec-formd-8k-deal-feed/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.APIFY_API_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"sources\": [\"FORM_D\", \"8-K\"],\n  \"query\": \"\",\n  \"daysBack\": 1,\n  \"states\": [],\n  \"excludePooledFunds\": true,\n  \"onlyNewOfferings\": false,\n  \"minAmountSold\": 0,\n  \"maxItems\": 50\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "pl-sec-apify",
+      "name": "Run Apify SEC Form D & 8-K Feed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "priority-is-high",
+              "leftValue": "={{ $json.signal_priority || $json.priority }}",
+              "rightValue": "HIGH",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "pl-sec-if",
+      "name": "High Priority Signal?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        740,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\nconst priority = r.signal_priority || r.priority || 'HIGH';\nconst isFormD = r.source_stream === 'FORM_D';\nconst tag = isFormD ? '[FORM D RAISE]' : '[8-K EVENT]';\nconst fmtUsd = (v) => (typeof v === 'number' ? `$${v.toLocaleString('en-US')}` : 'n/a');\nconst tickers = Array.isArray(r.tickers) && r.tickers.length > 0 ? ` (${r.tickers.join(', ')})` : '';\nconst execs = Array.isArray(r.executives) && r.executives.length > 0 ? r.executives.slice(0, 3).join('; ') : 'n/a';\nconst events = Array.isArray(r.event_descriptions) && r.event_descriptions.length > 0 ? r.event_descriptions.join('; ') : 'n/a';\nconst lines = [\n  `${tag} [${priority}] ${r.company_name || r.cik}${tickers}`,\n  `Filed: ${r.filed_date || ''} | Form: ${r.form_type || ''} | State: ${r.business_state || '--'}`,\n  `Industry: ${r.industry || 'n/a'}`,\n  isFormD ? `Sold / Offering: ${fmtUsd(r.amount_sold_usd)} / ${fmtUsd(r.offering_amount_usd)} (Investors: ${r.investor_count ?? 'n/a'})` : `Events: ${events}`,\n  isFormD ? `Executives: ${execs} | Phone: ${r.issuer_phone || 'n/a'}` : `CIK: ${r.cik || ''}`,\n  `SHA-256: ${r.snapshot_sha256 || ''}`,\n  `Filing: ${r.document_url || r.filing_index_url || ''}`\n];\nreturn {\n  json: {\n    accession_number: r.accession_number,\n    source_stream: r.source_stream,\n    form_type: r.form_type,\n    priority,\n    signal_priority: priority,\n    filed_date: r.filed_date,\n    cik: r.cik,\n    company_name: r.company_name,\n    tickers: r.tickers || [],\n    industry: r.industry,\n    business_state: r.business_state,\n    amount_sold_usd: r.amount_sold_usd,\n    offering_amount_usd: r.offering_amount_usd,\n    investor_count: r.investor_count,\n    issuer_phone: r.issuer_phone,\n    executives: r.executives || [],\n    event_descriptions: r.event_descriptions || [],\n    snapshot_sha256: r.snapshot_sha256,\n    document_url: r.document_url,\n    alert_text: lines.join('\\n')\n  }\n};"
+      },
+      "id": "pl-sec-format",
+      "name": "Format SEC Deal Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ALERT_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.alert_text, accession_number: $json.accession_number, source_stream: $json.source_stream, form_type: $json.form_type, priority: $json.priority, filed_date: $json.filed_date, company_name: $json.company_name, tickers: $json.tickers, industry: $json.industry, business_state: $json.business_state, amount_sold_usd: $json.amount_sold_usd, offering_amount_usd: $json.offering_amount_usd, investor_count: $json.investor_count, issuer_phone: $json.issuer_phone, executives: $json.executives, event_descriptions: $json.event_descriptions, snapshot_sha256: $json.snapshot_sha256, document_url: $json.document_url }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "pl-sec-webhook",
+      "name": "Push Slack / Webhook Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Daily SEC Deal Check": {
+      "main": [
+        [
+          {
+            "node": "Run Apify SEC Form D & 8-K Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Apify SEC Form D & 8-K Feed": {
+      "main": [
+        [
+          {
+            "node": "High Priority Signal?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High Priority Signal?": {
+      "main": [
+        [
+          {
+            "node": "Format SEC Deal Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Format SEC Deal Alert": {
+      "main": [
+        [
+          {
+            "node": "Push Slack / Webhook Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
