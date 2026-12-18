@@ -31,11 +31,17 @@ jobs:
           with open("n8n-sec-deal-alert.json", encoding="utf-8") as fh:
               data = json.load(fh)
           nodes = data.get("nodes")
-          assert isinstance(nodes, list) and len(nodes) == 5
+          assert isinstance(nodes, list) and len(nodes) >= 15
           assert isinstance(data.get("connections"), dict)
           raw = json.dumps(data)
           assert "zhengheee~sec-formd-8k-deal-feed/run-sync-get-dataset-items" in raw
-          assert "HIGH" in raw
+          assert "CRITICAL" in raw
+          assert data.get("settings", {}).get("timezone") == "UTC"
+          for cn in [n for n in nodes if n.get("type") == "n8n-nodes-base.code"]:
+              js_code = cn["parameters"]["jsCode"]
+              assert "/*" not in js_code and "*/" not in js_code
+              for line in js_code.splitlines():
+                  assert not line.lstrip().startswith("//")
           PY
       - name: Verify CLI options and module import
         run: |

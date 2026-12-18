@@ -1,60 +1,381 @@
 {
-  "name": "Past Light — SEC EDGAR Form D & 8-K High-Priority Deal Alert",
+  "name": "SEC EDGAR Form D & 8-K Deal Flow Monitor Pro (Apify + Multi-Tier Alerts + VC Ledger)",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## Overview & Architecture\n\nProduction-grade SEC EDGAR filing monitor tracking private startup **Form D** fundraising rounds and public **Form 8-K** material corporate events via the **Past Light Apify Actor (`zhengheee/sec-formd-8k-deal-feed`)**.\n\n**Pipeline:**\n1. **Dual Entry:** Weekday 13:00 UTC schedule (pre-US market) + 1-click Manual Test trigger.\n2. **Centralized Config:** Single `Workflow Config` node controlling filing streams, industry/state filters, `$5M` Form D threshold, and critical 8-K item codes.\n3. **Deduplication & Deal Scoring:** Deduplicates by `accession_number + snapshot_sha256` and scores into `CRITICAL`, `NOTABLE`, or `NO_CHANGE`.\n4. **Multi-Channel Fan-Out:** Parallel Slack Block Kit + Discord (`<=2000` char compliant) alerts, Google Sheets VC/BD ledger, quiet archival, and Error Trigger safety.",
+        "height": 300,
+        "width": 520,
+        "color": 5
+      },
+      "id": "sec-note-overview",
+      "name": "Overview & Architecture",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-1240, -240]
+    },
+    {
+      "parameters": {
+        "content": "## Setup 3-Step Guide\n\n1. **Connect Apify Actor:** In `Fetch Apify SEC Filings`, attach an **HTTP Header Auth** credential (`Name: Authorization`, `Value: Bearer <YOUR_APIFY_TOKEN>`).\n2. **Connect Alert & Ledger Channels:** Attach your **Slack OAuth2** credential in `Send Slack Deal Alert`, attach **Google Sheets OAuth2** in `Append VC & BD Ledger`, and set env vars `DISCORD_WEBHOOK_URL`, `ERROR_WEBHOOK_URL`, `SLACK_CHANNEL_ID`, and `SEC_DEAL_LEDGER_SHEET_ID`.\n3. **Test Live:** Click **Manual Test Run** to verify live EDGAR filing retrieval, deal tier routing, and ledger append before enabling the weekday UTC schedule.",
+        "height": 260,
+        "width": 520,
+        "color": 4
+      },
+      "id": "sec-note-setup",
+      "name": "Setup 3-Step Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-680, -240]
+    },
+    {
+      "parameters": {
+        "content": "## Deal Scoring Thresholds\n\n- **`min_critical_usd`**: Default `5000000` (`$5M`). Operating Form D filings at or above this sold/offering threshold escalate to `CRITICAL`.\n- **`critical_8k_items_csv`**: Default `1.01,2.01,1.03,1.05,5.01` (Material Definitive Agreements, M&A Acquisitions, Bankruptcy, Cybersecurity Incidents, Change in Control).\n- **`exclude_pooled_funds`**: Keeps VC/hedge fund SPVs out of startup prospecting alerts when enabled.",
+        "height": 260,
+        "width": 480,
+        "color": 3
+      },
+      "id": "sec-note-thresholds",
+      "name": "Deal Scoring Thresholds",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-120, -240]
+    },
+    {
+      "parameters": {
+        "content": "## Routing, VC Ledger & Error Safety\n\n- **CRITICAL Branch**: Parallel fan-out to **Slack Block Kit** and **Discord** (strictly truncated `<=2000` chars) + logged to **Google Sheets**.\n- **NOTABLE Branch**: Aggregated into a concise daily BD digest (`Format Notable Deal Digest`) + logged to **Google Sheets**.\n- **NO_CHANGE Branch**: Routine amendments without critical triggers archive quietly in `Archive Routine Filings`.\n- **Error Trigger**: Captures runtime or upstream HTTP failures and posts an incident alert to `ERROR_WEBHOOK_URL`.",
+        "height": 260,
+        "width": 560,
+        "color": 6
+      },
+      "id": "sec-note-routing",
+      "name": "Routing & Archival",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [400, -240]
+    },
     {
       "parameters": {
         "rule": {
           "interval": [
             {
-              "field": "days",
-              "daysInterval": 1,
-              "triggerAtHour": 8,
-              "triggerAtMinute": 30
+              "field": "cronExpression",
+              "expression": "0 13 * * 1-5"
             }
           ]
         }
       },
-      "id": "pl-sec-schedule",
-      "name": "Daily SEC Deal Check",
+      "id": "sec-node-schedule",
+      "name": "Weekday UTC Schedule",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [
-        240,
-        300
-      ]
+      "position": [-1200, 140]
+    },
+    {
+      "parameters": {},
+      "id": "sec-node-manual",
+      "name": "Manual Test Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-1200, 360]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sec-cfg-sources",
+              "name": "sources_csv",
+              "value": "FORM_D,8-K",
+              "type": "string"
+            },
+            {
+              "id": "sec-cfg-query",
+              "name": "query",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "sec-cfg-days",
+              "name": "days_back",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "sec-cfg-states",
+              "name": "states_csv",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "sec-cfg-industries",
+              "name": "industries_csv",
+              "value": "Technology,Biotechnology,Health Care,Energy",
+              "type": "string"
+            },
+            {
+              "id": "sec-cfg-exclude-funds",
+              "name": "exclude_pooled_funds",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "sec-cfg-only-new",
+              "name": "only_new_offerings",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "sec-cfg-min-crit",
+              "name": "min_critical_usd",
+              "value": 5000000,
+              "type": "number"
+            },
+            {
+              "id": "sec-cfg-crit-8k",
+              "name": "critical_8k_items_csv",
+              "value": "1.01,2.01,1.03,1.05,5.01",
+              "type": "string"
+            },
+            {
+              "id": "sec-cfg-max-items",
+              "name": "max_items",
+              "value": 60,
+              "type": "number"
+            },
+            {
+              "id": "sec-cfg-enable-sheets",
+              "name": "enable_sheets",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "sec-cfg-slack-channel",
+              "name": "slack_channel_id",
+              "value": "={{ $env.SLACK_CHANNEL_ID || '#sec-deal-flow' }}",
+              "type": "string"
+            },
+            {
+              "id": "sec-cfg-discord-url",
+              "name": "discord_webhook_url",
+              "value": "={{ $env.DISCORD_WEBHOOK_URL || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "sec-cfg-sheet-id",
+              "name": "sheet_document_id",
+              "value": "={{ $env.SEC_DEAL_LEDGER_SHEET_ID || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sec-node-config",
+      "name": "Workflow Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-920, 250]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://api.apify.com/v2/acts/zhengheee~sec-formd-8k-deal-feed/run-sync-get-dataset-items",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ sources: String($json.sources_csv || 'FORM_D,8-K').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean), query: String($json.query || '').trim(), daysBack: ($json.days_back !== null && $json.days_back !== undefined && Number.isFinite(Number($json.days_back))) ? Number($json.days_back) : 3, states: String($json.states_csv || '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean), industries: String($json.industries_csv || '').split(',').map((s) => s.trim()).filter(Boolean), excludePooledFunds: Boolean($json.exclude_pooled_funds), onlyNewOfferings: Boolean($json.only_new_offerings), minAmountSold: 0, maxItems: ($json.max_items !== null && $json.max_items !== undefined && Number.isFinite(Number($json.max_items))) ? Number($json.max_items) : 60 }) }}",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "sec-node-apify",
+      "name": "Fetch Apify SEC Filings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-640, 250],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "apify-header-auth-placeholder",
+          "name": "Apify API Token (Header Auth)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function toFinite(raw) {\n  if (raw === null || raw === undefined || raw === '') return null;\n  const n = Number(raw);\n  return Number.isFinite(n) ? n : null;\n}\n\nfunction fmtUsd(val) {\n  if (val === null) return 'Undisclosed';\n  if (val >= 1000000) return `$${(val / 1000000).toFixed(2)}M`;\n  if (val >= 1000) return `$${Math.round(val / 1000)}K`;\n  return `$${Math.round(val)}`;\n}\n\nfunction fnv1aHex(str) {\n  let h = 2166136261;\n  for (let i = 0; i < str.length; i++) {\n    h ^= str.charCodeAt(i);\n    h = Math.imul(h, 16777619);\n  }\n  return (h >>> 0).toString(16).padStart(8, '0');\n}\n\nlet cfg = {};\ntry {\n  cfg = $('Workflow Config').first().json || {};\n} catch {\n  cfg = {};\n}\n\nconst minCritRaw = toFinite(cfg.min_critical_usd);\nconst minCriticalUsd = minCritRaw !== null ? minCritRaw : 5000000;\nconst excludeFunds = cfg.exclude_pooled_funds !== false;\nconst crit8kSet = new Set(\n  String(cfg.critical_8k_items_csv || '1.01,2.01,1.03,1.05,5.01')\n    .split(',')\n    .map((s) => s.trim())\n    .filter(Boolean)\n);\n\nconst rawItems = $input.all();\nconst seen = new Set();\nconst out = [];\n\nfor (const item of rawItems) {\n  const row = item && item.json ? item.json : null;\n  if (!row || typeof row !== 'object') continue;\n\n  const accession = String(row.accession_number || '').trim();\n  const companyName = String(row.company_name || '').trim();\n  if (!accession && !companyName) continue;\n\n  const isPooledFund = Boolean(row.is_pooled_fund);\n  if (excludeFunds && isPooledFund) continue;\n\n  const sourceStream = String(row.source_stream || '').trim().toUpperCase();\n  const formType = String(row.form_type || sourceStream || 'UNKNOWN').trim().toUpperCase();\n  const isAmendment = Boolean(row.is_amendment) || formType.endsWith('/A');\n  const filedDate = String(row.filed_date || new Date().toISOString().slice(0, 10)).trim();\n  const industry = String(row.industry || 'Unspecified').trim();\n  const state = String(row.business_state || 'N/A').trim();\n  const tickers = Array.isArray(row.tickers) ? row.tickers.map((t) => String(t).trim()).filter(Boolean) : [];\n  const executives = Array.isArray(row.executives) ? row.executives.map((e) => String(e).trim()).filter(Boolean) : [];\n  const eventCodes = Array.isArray(row.event_codes) ? row.event_codes.map((c) => String(c).trim()).filter(Boolean) : [];\n  const eventDescs = Array.isArray(row.event_descriptions) ? row.event_descriptions.map((d) => String(d).trim()).filter(Boolean) : [];\n  const filingUrl = String(row.document_url || row.filing_index_url || '').trim();\n  const snapHash = String(row.snapshot_sha256 || '').trim() || fnv1aHex(`${accession}|${companyName}|${formType}|${filedDate}`);\n\n  const dedupeKey = `${accession || companyName.toLowerCase()}::${snapHash}`;\n  if (seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  const amountSold = toFinite(row.amount_sold_usd);\n  const offeringAmount = toFinite(row.offering_amount_usd);\n  const effectiveAmount = amountSold !== null ? amountSold : offeringAmount;\n  const matchedCrit8k = eventCodes.filter((c) => crit8kSet.has(c));\n  const isFormD = sourceStream === 'FORM_D' || formType === 'D' || formType === 'D/A';\n  const is8K = sourceStream === '8-K' || formType.startsWith('8-K');\n\n  let severityTier = 'NO_CHANGE';\n  let severityReason = 'Routine amendment or non-material filing archived quietly';\n\n  const reasons = [];\n  if (isFormD && effectiveAmount !== null && effectiveAmount >= minCriticalUsd) {\n    reasons.push(`Form D raise ${fmtUsd(effectiveAmount)} >= ${fmtUsd(minCriticalUsd)} threshold`);\n  }\n  if (is8K && matchedCrit8k.length > 0) {\n    reasons.push(`Material 8-K Item(s) ${matchedCrit8k.join(', ')}`);\n  }\n\n  if (reasons.length > 0) {\n    severityTier = 'CRITICAL';\n    severityReason = reasons.join('; ');\n  } else if (!isAmendment) {\n    severityTier = 'NOTABLE';\n    if (isFormD) {\n      severityReason = `New Form D operating filing (${fmtUsd(effectiveAmount)})`;\n    } else if (is8K) {\n      severityReason = eventCodes.length > 0 ? `Form 8-K Item(s) ${eventCodes.join(', ')}` : 'New Form 8-K disclosure';\n    } else {\n      severityReason = `New ${formType} SEC filing`;\n    }\n  }\n\n  out.push({\n    json: {\n      filed_date: filedDate,\n      accession_number: accession || snapHash,\n      source_stream: sourceStream || formType,\n      form_type: formType,\n      is_amendment: isAmendment,\n      company_name: companyName || 'Unknown Issuer',\n      tickers_text: tickers.length > 0 ? tickers.join(', ') : 'Private',\n      industry,\n      business_state: state,\n      amount_sold_usd: amountSold,\n      offering_amount_usd: offeringAmount,\n      amount_sold_fmt: fmtUsd(amountSold),\n      offering_amount_fmt: fmtUsd(offeringAmount),\n      effective_amount_fmt: fmtUsd(effectiveAmount),\n      executives_text: executives.slice(0, 4).join('; ') || String(row.signer_name || 'N/A'),\n      event_codes_text: eventCodes.join(', ') || 'N/A',\n      event_summary: eventDescs.slice(0, 3).join(' | ') || severityReason,\n      severity_tier: severityTier,\n      severity_reason: severityReason,\n      filing_url: filingUrl,\n      snapshot_sha256: snapHash,\n      dedupe_key: dedupeKey\n    }\n  });\n}\n\nreturn out;"
+      },
+      "id": "sec-node-dedup-score",
+      "name": "Deduplicate & Score Deals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-360, 250]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
             {
-              "name": "Authorization",
-              "value": "=Bearer {{ $env.APIFY_API_TOKEN }}"
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "sec-cond-critical",
+                    "leftValue": "={{ $json.severity_tier }}",
+                    "rightValue": "CRITICAL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CRITICAL"
             },
             {
-              "name": "Content-Type",
-              "value": "application/json"
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "sec-cond-notable",
+                    "leftValue": "={{ $json.severity_tier }}",
+                    "rightValue": "NOTABLE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "NOTABLE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "sec-cond-nochange",
+                    "leftValue": "={{ $json.severity_tier }}",
+                    "rightValue": "NO_CHANGE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "NO_CHANGE"
             }
           ]
         },
+        "options": {}
+      },
+      "id": "sec-node-switch",
+      "name": "Route by Deal Tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [-60, 250]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst out = [];\n\nfor (const item of items) {\n  const d = item.json || {};\n  const company = String(d.company_name || 'Unknown Issuer');\n  const form = String(d.form_type || 'SEC');\n  const amount = String(d.effective_amount_fmt || 'Undisclosed');\n  const codes = String(d.event_codes_text || 'N/A');\n  const industry = String(d.industry || 'Unspecified');\n  const state = String(d.business_state || 'N/A');\n  const execs = String(d.executives_text || 'N/A').slice(0, 220);\n  const reason = String(d.severity_reason || 'Critical SEC signal');\n  const summary = String(d.event_summary || '').slice(0, 500);\n  const url = String(d.filing_url || 'https://apify.com/zhengheee/sec-formd-8k-deal-feed');\n  const filed = String(d.filed_date || '');\n  const acc = String(d.accession_number || '');\n\n  const slackBlocksPayload = {\n    blocks: [\n      {\n        type: 'header',\n        text: {\n          type: 'plain_text',\n          text: `CRITICAL SEC ${form}: ${company}`.slice(0, 140)\n        }\n      },\n      {\n        type: 'section',\n        fields: [\n          { type: 'mrkdwn', text: `*Company / Form:*\\n${company} (${form})` },\n          { type: 'mrkdwn', text: `*Raise / 8-K Items:*\\n${amount} | Items: ${codes}` },\n          { type: 'mrkdwn', text: `*Industry / State:*\\n${industry} (${state})` },\n          { type: 'mrkdwn', text: `*Executives:*\\n${execs}` }\n        ]\n      },\n      {\n        type: 'section',\n        text: {\n          type: 'mrkdwn',\n          text: `*Signal:* ${reason}\\n>${summary}`\n        }\n      },\n      {\n        type: 'context',\n        elements: [\n          {\n            type: 'mrkdwn',\n            text: `Filed: ${filed} | Accession: ${acc} | <${url}|SEC EDGAR Filing>`\n          }\n        ]\n      }\n    ]\n  };\n\n  const rawDiscord = [\n    `**[CRITICAL SEC ${form}] ${company}**`,\n    `Amount / Items: ${amount} | 8-K Codes: ${codes}`,\n    `Industry / State: ${industry} (${state})`,\n    `Executives: ${execs}`,\n    `Trigger: ${reason}`,\n    `Summary: ${summary}`,\n    `Filing (${filed} · ${acc}): ${url}`\n  ].join('\\n');\n\n  const discordContent = rawDiscord.length > 1950\n    ? `${rawDiscord.slice(0, 1940)}...(truncated)`\n    : rawDiscord;\n\n  out.push({\n    json: {\n      ...d,\n      slack_blocks_payload: slackBlocksPayload,\n      webhook_payload: {\n        content: discordContent\n      }\n    }\n  });\n}\n\nreturn out;"
+      },
+      "id": "sec-node-build-alerts",
+      "name": "Build Critical Deal Alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 60]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.slack_channel_id }}",
+          "mode": "id"
+        },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify($json.slack_blocks_payload) }}",
+        "text": "={{ 'CRITICAL SEC ' + $json.form_type + ': ' + $json.company_name + ' (' + $json.severity_reason + ')' }}",
+        "otherOptions": {}
+      },
+      "id": "sec-node-send-slack",
+      "name": "Send Slack Deal Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [560, -10],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "slack-oauth-placeholder",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Workflow Config').first().json.discord_webhook_url }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"sources\": [\"FORM_D\", \"8-K\"],\n  \"query\": \"\",\n  \"daysBack\": 1,\n  \"states\": [],\n  \"excludePooledFunds\": true,\n  \"onlyNewOfferings\": false,\n  \"minAmountSold\": 0,\n  \"maxItems\": 50\n}",
+        "jsonBody": "={{ JSON.stringify($json.webhook_payload) }}",
         "options": {
-          "timeout": 120000
+          "timeout": 15000
         }
       },
-      "id": "pl-sec-apify",
-      "name": "Run Apify SEC Form D & 8-K Feed",
+      "id": "sec-node-send-discord",
+      "name": "Send Discord Deal Alert",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        480,
-        300
-      ]
+      "position": [560, 150],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nif (items.length === 0) return [];\n\nconst lines = items.map((item) => {\n  const d = item.json || {};\n  return `- [${d.form_type}] ${d.company_name} (${d.business_state}) | ${d.effective_amount_fmt} | ${d.severity_reason} | ${d.filing_url}`;\n});\n\nconst digestText = [\n  `Notable SEC Filings (${items.length}) — ${new Date().toISOString().slice(0, 10)} UTC`,\n  ...lines\n].join('\\n');\n\nreturn [\n  {\n    json: {\n      severity_tier: 'NOTABLE',\n      notable_count: items.length,\n      companies: items.map((i) => i.json.company_name),\n      digest_text: digestText.slice(0, 1950),\n      generated_at_utc: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "id": "sec-node-notable-digest",
+      "name": "Format Notable Deal Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 300]
     },
     {
       "parameters": {
@@ -67,12 +388,21 @@
           },
           "conditions": [
             {
-              "id": "priority-is-high",
-              "leftValue": "={{ $json.signal_priority || $json.priority }}",
-              "rightValue": "HIGH",
+              "id": "sec-cond-sheets-on",
+              "leftValue": "={{ Boolean($('Workflow Config').first().json.enable_sheets) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "sec-cond-sheet-id",
+              "leftValue": "={{ String($('Workflow Config').first().json.sheet_document_id || '').trim() }}",
+              "rightValue": "",
               "operator": {
                 "type": "string",
-                "operation": "equals"
+                "operation": "notEquals"
               }
             }
           ],
@@ -80,87 +410,233 @@
         },
         "options": {}
       },
-      "id": "pl-sec-if",
-      "name": "High Priority Signal?",
+      "id": "sec-node-check-ledger",
+      "name": "Check Ledger Toggle",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [
-        740,
-        300
-      ]
+      "position": [240, 480]
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "const r = $json;\nconst priority = r.signal_priority || r.priority || 'HIGH';\nconst isFormD = r.source_stream === 'FORM_D';\nconst tag = isFormD ? '[FORM D RAISE]' : '[8-K EVENT]';\nconst fmtUsd = (v) => (typeof v === 'number' ? `$${v.toLocaleString('en-US')}` : 'n/a');\nconst tickers = Array.isArray(r.tickers) && r.tickers.length > 0 ? ` (${r.tickers.join(', ')})` : '';\nconst execs = Array.isArray(r.executives) && r.executives.length > 0 ? r.executives.slice(0, 3).join('; ') : 'n/a';\nconst events = Array.isArray(r.event_descriptions) && r.event_descriptions.length > 0 ? r.event_descriptions.join('; ') : 'n/a';\nconst lines = [\n  `${tag} [${priority}] ${r.company_name || r.cik}${tickers}`,\n  `Filed: ${r.filed_date || ''} | Form: ${r.form_type || ''} | State: ${r.business_state || '--'}`,\n  `Industry: ${r.industry || 'n/a'}`,\n  isFormD ? `Sold / Offering: ${fmtUsd(r.amount_sold_usd)} / ${fmtUsd(r.offering_amount_usd)} (Investors: ${r.investor_count ?? 'n/a'})` : `Events: ${events}`,\n  isFormD ? `Executives: ${execs} | Phone: ${r.issuer_phone || 'n/a'}` : `CIK: ${r.cik || ''}`,\n  `SHA-256: ${r.snapshot_sha256 || ''}`,\n  `Filing: ${r.document_url || r.filing_index_url || ''}`\n];\nreturn {\n  json: {\n    accession_number: r.accession_number,\n    source_stream: r.source_stream,\n    form_type: r.form_type,\n    priority,\n    signal_priority: priority,\n    filed_date: r.filed_date,\n    cik: r.cik,\n    company_name: r.company_name,\n    tickers: r.tickers || [],\n    industry: r.industry,\n    business_state: r.business_state,\n    amount_sold_usd: r.amount_sold_usd,\n    offering_amount_usd: r.offering_amount_usd,\n    investor_count: r.investor_count,\n    issuer_phone: r.issuer_phone,\n    executives: r.executives || [],\n    event_descriptions: r.event_descriptions || [],\n    snapshot_sha256: r.snapshot_sha256,\n    document_url: r.document_url,\n    alert_text: lines.join('\\n')\n  }\n};"
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.sheet_document_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SECDealLedger",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "filed_date": "={{ $json.filed_date }}",
+            "form_type": "={{ $json.form_type }}",
+            "company_name": "={{ $json.company_name }}",
+            "industry": "={{ $json.industry }}",
+            "state": "={{ $json.business_state }}",
+            "amount_sold": "={{ $json.amount_sold_fmt }}",
+            "offering_amount": "={{ $json.offering_amount_fmt }}",
+            "event_codes": "={{ $json.event_codes_text }}",
+            "executives": "={{ $json.executives_text }}",
+            "severity": "={{ $json.severity_tier }}",
+            "filing_url": "={{ $json.filing_url }}",
+            "accession_number": "={{ $json.accession_number }}"
+          }
+        },
+        "options": {}
       },
-      "id": "pl-sec-format",
-      "name": "Format SEC Deal Alert",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        980,
-        240
-      ]
+      "id": "sec-node-append-ledger",
+      "name": "Append VC & BD Ledger",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [560, 460],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google-sheets-oauth-placeholder",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sec-arc-status",
+              "name": "archive_status",
+              "value": "ROUTINE_FILING_ARCHIVED",
+              "type": "string"
+            },
+            {
+              "id": "sec-arc-acc",
+              "name": "accession_number",
+              "value": "={{ $json.accession_number }}",
+              "type": "string"
+            },
+            {
+              "id": "sec-arc-company",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "sec-arc-hash",
+              "name": "snapshot_sha256",
+              "value": "={{ $json.snapshot_sha256 }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sec-node-archive",
+      "name": "Archive Routine Filings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [240, 680]
+    },
+    {
+      "parameters": {},
+      "id": "sec-node-error-trigger",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [-640, 660]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.ALERT_WEBHOOK_URL }}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
+        "url": "={{ $env.ERROR_WEBHOOK_URL || $env.DISCORD_WEBHOOK_URL || '' }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: $json.alert_text, accession_number: $json.accession_number, source_stream: $json.source_stream, form_type: $json.form_type, priority: $json.priority, filed_date: $json.filed_date, company_name: $json.company_name, tickers: $json.tickers, industry: $json.industry, business_state: $json.business_state, amount_sold_usd: $json.amount_sold_usd, offering_amount_usd: $json.offering_amount_usd, investor_count: $json.investor_count, issuer_phone: $json.issuer_phone, executives: $json.executives, event_descriptions: $json.event_descriptions, snapshot_sha256: $json.snapshot_sha256, document_url: $json.document_url }) }}",
+        "jsonBody": "={{ (() => { const target = String($env.ERROR_WEBHOOK_URL || $env.DISCORD_WEBHOOK_URL || '').toLowerCase(); const isDiscord = target.includes('discord'); const msg = ('[Workflow Failure] ' + ($json.workflow && $json.workflow.name ? $json.workflow.name : 'SEC Deal Flow Monitor') + ' failed at node ' + ($json.execution && $json.execution.lastNodeExecuted ? $json.execution.lastNodeExecuted : 'unknown') + ': ' + ($json.execution && $json.execution.error && $json.execution.error.message ? $json.execution.error.message : 'Unhandled error')).slice(0, 1950); return JSON.stringify(isDiscord ? { content: msg } : { text: msg }); })() }}",
         "options": {
           "timeout": 15000
         }
       },
-      "id": "pl-sec-webhook",
-      "name": "Push Slack / Webhook Alert",
+      "id": "sec-node-notify-error",
+      "name": "Notify Failure Alert",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        1220,
-        240
-      ]
+      "position": [-360, 660],
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
-    "Daily SEC Deal Check": {
+    "Weekday UTC Schedule": {
       "main": [
         [
           {
-            "node": "Run Apify SEC Form D & 8-K Feed",
+            "node": "Workflow Config",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Run Apify SEC Form D & 8-K Feed": {
+    "Manual Test Run": {
       "main": [
         [
           {
-            "node": "High Priority Signal?",
+            "node": "Workflow Config",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "High Priority Signal?": {
+    "Workflow Config": {
       "main": [
         [
           {
-            "node": "Format SEC Deal Alert",
+            "node": "Fetch Apify SEC Filings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Apify SEC Filings": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Score Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Score Deals": {
+      "main": [
+        [
+          {
+            "node": "Route by Deal Tier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Deal Tier": {
+      "main": [
+        [
+          {
+            "node": "Build Critical Deal Alerts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Ledger Toggle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Notable Deal Digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Ledger Toggle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Routine Filings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Critical Deal Alerts": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Deal Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Discord Deal Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Ledger Toggle": {
+      "main": [
+        [
+          {
+            "node": "Append VC & BD Ledger",
             "type": "main",
             "index": 0
           }
@@ -168,11 +644,11 @@
         []
       ]
     },
-    "Format SEC Deal Alert": {
+    "Workflow Error Trigger": {
       "main": [
         [
           {
-            "node": "Push Slack / Webhook Alert",
+            "node": "Notify Failure Alert",
             "type": "main",
             "index": 0
           }
@@ -182,11 +658,14 @@
   },
   "active": false,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "1",
+  "versionId": "2026-12-18-sec-v2-pro",
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "tags": []
+  "pinData": {}
 }

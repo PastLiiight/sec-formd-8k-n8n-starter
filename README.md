@@ -3,7 +3,7 @@
 [![CI](https://github.com/PastLiiight/sec-formd-8k-n8n-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/PastLiiight/sec-formd-8k-n8n-starter/actions/workflows/ci.yml)
 [![Daily SEC Deal Snapshot](https://github.com/PastLiiight/sec-formd-8k-n8n-starter/actions/workflows/daily-snapshot.yml/badge.svg)](https://github.com/PastLiiight/sec-formd-8k-n8n-starter/actions/workflows/daily-snapshot.yml)
 
-Zero-dependency Python 3 CLI and ready-to-import 5-node n8n workflow template for monitoring newly funded US startups (**SEC Form D / D/A**) and public company material events (**SEC Form 8-K / 8-K/A**) directly from official U.S. SEC EDGAR endpoints.
+Zero-dependency Python 3 CLI and ready-to-import 15-node production n8n workflow template (with 4 color-coded Sticky Notes) for monitoring newly funded US startups (**SEC Form D / D/A**) and public company material events (**SEC Form 8-K / 8-K/A**) directly from official U.S. SEC EDGAR endpoints.
 
 - **Browse today's live 15-filing SEC Form D & 8-K digest:** [LIVE-SEC-DEALS.md](./LIVE-SEC-DEALS.md) *(auto-refreshed daily via GitHub Actions)*
 - **Run hosted on Apify Store:** [SEC EDGAR Form D & 8-K Deal Feed](https://apify.com/zhengheee/sec-formd-8k-deal-feed)
@@ -11,7 +11,7 @@ Zero-dependency Python 3 CLI and ready-to-import 5-node n8n workflow template fo
 
 ## What Is Included
 - **`fetch_sec_deals.py`**: Pure Python 3 standard-library CLI (zero `pip install` needed) querying `efts.sec.gov` and official Form D `primary_doc.xml` archives with SEC Fair Access rate limiting, automatic pooled investment fund filtering, decoded Form 8-K item descriptions, `HIGH`/`MEDIUM`/`LOW` priority scoring, and deterministic `snapshot_sha256` hashes.
-- **`n8n-sec-deal-alert.json`**: 5-node n8n workflow template (`Schedule Trigger -> Apify SEC Form D & 8-K Feed -> IF priority == "HIGH" -> Format Alert Code Node -> Slack / Webhook POST`) ready for one-click import.
+- **`n8n-sec-deal-alert.json`**: 15-node production n8n workflow (+ 4 color-coded Sticky Notes) with weekday UTC + manual dual triggers, centralized `Workflow Config` (`$5M` Form D threshold & 8-K item codes `1.01/2.01/1.03/1.05/5.01`), `accession_number + snapshot_sha256` deduplication, 3-tier Switch routing (`CRITICAL`/`NOTABLE`/`NO_CHANGE`), parallel Slack Block Kit + Discord (`<=2000` char) alerts, Google Sheets VC/BD ledger, and dedicated Error Trigger alerts.
 - **Hosted Cloud Actor**: Run zero-maintenance daily schedules, MCP AI agent calls, or Clay/n8n syncs on Apify (`128 MB` RAM, zero proxy fees) at [apify.com/zhengheee/sec-formd-8k-deal-feed](https://apify.com/zhengheee/sec-formd-8k-deal-feed).
 
 ## Quickstart (CLI)
@@ -83,14 +83,13 @@ python fetch_sec_deals.py --form 8-k --days 3 --limit 20 --out SEC_DEAL_BRIEF.md
 }
 ```
 
-## n8n Workflow Import Guide
+## n8n Workflow Import Guide (15 Functional Nodes + 4 Sticky Notes)
 
 1. Open your n8n workspace and click **Workflows -> Import from File**, then select `n8n-sec-deal-alert.json`.
-2. Configure two n8n environment variables:
-   - `APIFY_API_TOKEN`: Your Apify API token for calling the hosted [SEC EDGAR Form D & 8-K Deal Feed Actor](https://apify.com/zhengheee/sec-formd-8k-deal-feed).
-   - `ALERT_WEBHOOK_URL`: Your Slack Incoming Webhook, Discord, Microsoft Teams, or Clay/CRM webhook endpoint.
-3. Optional: edit the JSON body inside **Run Apify SEC Form D & 8-K Feed** to narrow by `states`, `industries`, `minAmountSold`, or `itemCodes8K`.
-4. Click **Test Workflow** to verify live `HIGH` priority deals arrive in your channel, then toggle the workflow **Active** for daily automated alerts.
+2. Attach an **HTTP Header Auth** credential (`Authorization: Bearer <APIFY_API_TOKEN>`) in **Fetch Apify SEC Filings** to call the hosted [SEC EDGAR Form D & 8-K Deal Feed Actor](https://apify.com/zhengheee/sec-formd-8k-deal-feed).
+3. Connect your **Slack** and **Google Sheets** credentials and set env vars `DISCORD_WEBHOOK_URL`, `ERROR_WEBHOOK_URL`, `SLACK_CHANNEL_ID`, and `SEC_DEAL_LEDGER_SHEET_ID`.
+4. Optional: customize `min_critical_usd` (default `5000000`), `critical_8k_items_csv` (`1.01,2.01,1.03,1.05,5.01`), `states_csv`, and `industries_csv` in the centralized **Workflow Config** node.
+5. Click **Manual Test Run** to verify `CRITICAL` / `NOTABLE` / `NO_CHANGE` routing and VC/BD ledger appends, then toggle **Active** for weekday `13:00 UTC` automation.
 
 ## Data Sources & Compliance
 - Queries exclusively public U.S. Securities and Exchange Commission EDGAR feeds (`efts.sec.gov` and `www.sec.gov/Archives/edgar/data/`) with a declared `User-Agent` and polite request pacing well below the SEC 10 req/s limit.
