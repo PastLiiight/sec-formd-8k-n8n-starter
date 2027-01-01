@@ -2,9 +2,9 @@
 
 Auto-updated daily snapshot of newly funded operating U.S. startups (**SEC Form D / D/A**, pooled investment funds excluded) and public company material events (**SEC Form 8-K / 8-K/A**) directly from official SEC EDGAR filings.
 
-- **Featured Filings:** `15` (`Form D`: `10`, `Form 8-K`: `5`, `HIGH Priority`: `11`)
-- **Featured Form D Capital Sold:** `$21,900,350`
-- **Latest SEC Filing Date:** `2026-12-30`
+- **Featured Filings:** `15` (`Form D`: `10`, `Form 8-K`: `5`, `HIGH Priority`: `15`)
+- **Featured Form D Capital Sold:** `$235,751,961`
+- **Latest SEC Filing Date:** `2026-12-31`
 - **Hosted Apify Actor (128 MB, Zero Proxy Cost, MCP & Clay/n8n Ready):** [apify.com/zhengheee/sec-formd-8k-deal-feed](https://apify.com/zhengheee/sec-formd-8k-deal-feed)
 - **Private Custom Deal-Flow & Executive Watchlists ($199/mo):** [pastlight.dev](https://pastlight.dev/)
 
@@ -12,21 +12,21 @@ Auto-updated daily snapshot of newly funded operating U.S. startups (**SEC Form 
 
 | Priority | Stream | Company | State / Sector | Sold / Event Signal | Filed | SHA-256 | Filing |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **HIGH** | `D` | IronHorn Industrial Stabilized Income Fund I, L… | NY / Commercial | Sold $8,295,950 of $30,000,000 | `2026-12-30` | `ffdeb37f3091` | [SEC](https://www.sec.gov/Archives/edgar/data/2172481/000217248126000001/xslFormDX01/primary_doc.xml) |
-| **HIGH** | `D` | LIP Riverbirch Greyridge Apartments, LLC | NC / Commercial | Sold $5,925,000 of $5,925,000 | `2026-12-30` | `40872a61a874` | [SEC](https://www.sec.gov/Archives/edgar/data/2172533/000217253326000001/xslFormDX01/primary_doc.xml) |
-| **HIGH** | `8-K` | Blaize Holdings, Inc. (BZAI, BZAIW) | CA / Electronic & Electrical Equ… | 1.01: Entry into a Material Definitive Agreement; 2.03:… | `2026-12-30` | `a9648d39b23f` | [SEC](https://www.sec.gov/Archives/edgar/data/1871638/000187163826000098/blz-20261222.htm) |
-| **HIGH** | `D` | NitinX, Inc. | CA / Other Technology | Sold $3,085,000 of $3,085,000 | `2026-12-30` | `a4bf192a6aee` | [SEC](https://www.sec.gov/Archives/edgar/data/2172612/000217261226000001/xslFormDX01/primary_doc.xml) |
-| **HIGH** | `D` | St. James Bay Preserve LLC | GA / Other Real Estate | Sold $1,800,000 of $1,800,000 | `2026-12-30` | `0e552bb4a311` | [SEC](https://www.sec.gov/Archives/edgar/data/2172440/000217244026000001/xslFormDX01/primary_doc.xml) |
-| **HIGH** | `8-K` | NEONC TECHNOLOGIES HOLDINGS, INC. (NTHI) | CA / Chemicals & Pharmaceuticals… | 5.02: Departure/Election of Directors or Principal Offi… | `2026-12-30` | `db9115522953` | [SEC](https://www.sec.gov/Archives/edgar/data/1979414/000182912626013928/neonctechnologies_8k.htm) |
-| **HIGH** | `D` | Sidocel, Inc. | PA / Biotechnology | Sold $1,000,000 of $1,000,000 | `2026-12-30` | `fb97b5312d8f` | [SEC](https://www.sec.gov/Archives/edgar/data/2172546/000217254626000001/xslFormDX01/primary_doc.xml) |
-| **HIGH** | `D` | Wappler Capital Fund LLC | TX / Other | Sold - of $10,000,000 | `2026-12-30` | `f6892b0e7c2a` | [SEC](https://www.sec.gov/Archives/edgar/data/2172636/000217263626000001/xslFormDX01/primary_doc.xml) |
-| **HIGH** | `8-K` | OppFi Inc. (OPFI) | IL / SIC 6199 | 1.01: Entry into a Material Definitive Agreement; 1.02:… | `2026-12-30` | `1926fc256708` | [SEC](https://www.sec.gov/Archives/edgar/data/1818502/000181850226000111/opfi-20261229.htm) |
-| **MEDIUM** | `D` | Mochi Love, Inc. | CA / Other | Sold $832,500 of $1,500,000 | `2026-12-30` | `78fd10c23481` | [SEC](https://www.sec.gov/Archives/edgar/data/2172479/000217247926000001/xslFormDX01/primary_doc.xml) |
-| **MEDIUM** | `D` | Didati Inc. | CO / Other Technology | Sold $525,000 of $760,000 | `2026-12-30` | `70061be7e158` | [SEC](https://www.sec.gov/Archives/edgar/data/2172611/000217261126000001/xslFormDX01/primary_doc.xml) |
-| **HIGH** | `8-K` | TriplePoint Private Venture Credit Inc. | CA / - | 5.02: Departure/Election of Directors or Principal Offi… | `2026-12-30` | `94fbf10fa481` | [SEC](https://www.sec.gov/Archives/edgar/data/1792509/000179250926000035/tpvc-20261229.htm) |
-| **MEDIUM** | `D` | Scalafai, Inc. | TX / Other Technology | Sold $335,000 of $335,000 | `2026-12-30` | `6351c454f29c` | [SEC](https://www.sec.gov/Archives/edgar/data/2172465/000217246526000001/xslFormDX01/primary_doc.xml) |
-| **MEDIUM** | `D` | Edison Lithium Corp. | A1 / Other | Sold $101,900 of $247,472 | `2026-12-30` | `5ab31677ba9e` | [SEC](https://www.sec.gov/Archives/edgar/data/2172513/000217251326000001/xslFormDX01/primary_doc.xml) |
-| **HIGH** | `8-K` | Data Storage Corp (DTST) | NY / Business Services & Softwar… | 5.02: Departure/Election of Directors or Principal Offi… | `2026-12-30` | `cd5b3be6f310` | [SEC](https://www.sec.gov/Archives/edgar/data/1419951/000173112226001584/e8157_8-k.htm) |
+| **HIGH** | `D` | All Purpose AI Holdings, PBC | CA / Other Technology | Sold $181,978,899 of $187,506,884 | `2026-12-31` | `02308b286884` | [SEC](https://www.sec.gov/Archives/edgar/data/2172464/000217246426000001/xslFormDX01/primary_doc.xml) |
+| **HIGH** | `D` | MW Acquisition Holdings, LLC | CA / Construction | Sold $35,425,838 of $35,425,838 | `2026-12-31` | `2c73dc4b5eec` | [SEC](https://www.sec.gov/Archives/edgar/data/2172780/000217278026000001/xslFormDX01/primary_doc.xml) |
+| **HIGH** | `8-K` | Circle Internet Group, Inc. (CRCL) | NY / SIC 6199 | 5.02: Departure/Election of Directors or Principal Offi… | `2026-12-31` | `c775a47636f0` | [SEC](https://www.sec.gov/Archives/edgar/data/1876042/000187604226000336/crcl-20261231.htm) |
+| **HIGH** | `D` | MOBC Hoops LLC | FL / Other | Sold $5,413,750 of $8,500,000 | `2026-12-31` | `fbc12379aa5b` | [SEC](https://www.sec.gov/Archives/edgar/data/2172498/000217249826000001/xslFormDX01/primary_doc.xml) |
+| **HIGH** | `D` | ESS Norman Group, LLC | MO / Other Real Estate | Sold $5,097,949 of $5,097,949 | `2026-12-31` | `f82321d4067f` | [SEC](https://www.sec.gov/Archives/edgar/data/2172603/000217260326000001/xslFormDX01/primary_doc.xml) |
+| **HIGH** | `8-K` | Angel Studios, Inc. (ANGX) | UT / SIC 7812 | 1.01: Entry into a Material Definitive Agreement | `2026-12-31` | `d602d9c468a8` | [SEC](https://www.sec.gov/Archives/edgar/data/1865200/000186520026000131/angx-20261223x8k.htm) |
+| **HIGH** | `D` | Claims Concierge Inc. | GA / Other Technology | Sold $3,099,999 of $4,360,401 | `2026-12-31` | `39331416700d` | [SEC](https://www.sec.gov/Archives/edgar/data/2172608/000217260826000001/xslFormDX01/primary_doc.xml) |
+| **HIGH** | `D` | Scylos Inc. | NV / Other Technology | Sold $1,891,026 of $3,875,000 | `2026-12-31` | `2e5b5fbdfd23` | [SEC](https://www.sec.gov/Archives/edgar/data/2172626/000217262626000001/xslFormDX01/primary_doc.xml) |
+| **HIGH** | `8-K` | Nauticus Robotics, Inc. (KITT, KITTW) | TX / Industrial & Computer Equip… | 1.01: Entry into a Material Definitive Agreement | `2026-12-31` | `4ade01ab0eff` | [SEC](https://www.sec.gov/Archives/edgar/data/1849820/000184982026000191/nauticus8-k122926.htm) |
+| **HIGH** | `D` | POST SABAL EVERGREEN HEIGHTS CI, LLC | CA / Investing | Sold $1,172,500 of $1,172,500 | `2026-12-31` | `80510df4d1c4` | [SEC](https://www.sec.gov/Archives/edgar/data/2172466/000217246626000001/xslFormDX01/primary_doc.xml) |
+| **HIGH** | `D` | PETRA 30TH ST INDUSTRIAL, LLC | KS / Other Real Estate | Sold $1,152,000 of $1,152,000 | `2026-12-31` | `2c511d6bb5d5` | [SEC](https://www.sec.gov/Archives/edgar/data/2172909/000217290926000001/xslFormDX01/primary_doc.xml) |
+| **HIGH** | `8-K` | INFINITE GROUP INC | NY / Business Services & Softwar… | 1.01: Entry into a Material Definitive Agreement; 3.02:… | `2026-12-31` | `ec0747f0ce61` | [SEC](https://www.sec.gov/Archives/edgar/data/884650/000182912626014045/infinitegroup_8k.htm) |
+| **HIGH** | `D` | 1600 Ennis Investors, LP | TX / Residential | Sold $520,000 of $8,000,000 | `2026-12-31` | `0c2d96c00886` | [SEC](https://www.sec.gov/Archives/edgar/data/2172606/000217260626000001/xslFormDX01/primary_doc.xml) |
+| **HIGH** | `D` | Back Nine TXSE, LLC | NC / Investing | Sold - of $25,000,000 | `2026-12-31` | `13d5d92f1c7f` | [SEC](https://www.sec.gov/Archives/edgar/data/2172832/000217283226000001/xslFormDX01/primary_doc.xml) |
+| **HIGH** | `8-K` | OceanLight Acquisition Corp (OCLT, OCLTR) | NY / Holding & Investment Office… | 1.01: Entry into a Material Definitive Agreement; 9.01:… | `2026-12-31` | `c7c4f5feb253` | [SEC](https://www.sec.gov/Archives/edgar/data/2137679/000182912626014040/oceanlightacq_8k.htm) |
 
 ---
 
